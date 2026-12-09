@@ -1,8 +1,12 @@
 Package: hyperspectaculR
 Title: Publication-Grade Artistic Visualization of Hyperspectral Imagery
 Version: 0.3.0
-Authors@R: person("R.", "Heller", email = "raban.heller@uni-ulm.de",
-    role = c("aut", "cre", "cph"))
+Authors@R: c(
+    person("R.", "Heller", , "raban.heller@uni-ulm.de", role = c("aut", "cre", "cph")),
+    person("Alexander", "Studier-Fischer", role = "aut"),
+    person("Vinzent", "Forstmeier", role = "aut"),
+    person("Obada T.", "Al-Halabi", role = "aut")
+  )
 Description: Creates artistic compositions and descriptive summaries from
     hyperspectral imaging cubes or numeric arrays. Provides radial spectral
     mandalas, cumulative spectral change, multi-band fusions, exact spectral
