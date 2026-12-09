@@ -5,7 +5,8 @@
   "description": "<p>Artistic compositions and descriptive summaries from hyperspectral imaging cubes and numeric arrays: radial spectral mandalas, cumulative spectral change, multi-band RGB fusion, exact spectral density, and experimental RMS spectral slope and within-pixel spectral quartiles. Returns composable ggplot objects with explicit validity, display domains and original-rendering provenance. Recording readers, calibration, three-dimensional sculptures and animations are outside this package.</p>",
   "creators": [
     {
-      "name": "Heller, R."
+      "name": "Heller, R.",
+      "affiliation": "Ulm University; Technische Universität Berlin; Charité – Universitätsmedizin Berlin"
     }
   ],
   "contributors": [],
