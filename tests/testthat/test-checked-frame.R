@@ -44,3 +44,45 @@ test_that("time gaps and invalid samples break trajectories", {
   expect_false(inherits(p$theme$axis.text, "element_blank"))
   expect_false(inherits(p$theme$axis.title, "element_blank"))
 })
+
+
+native_fixture <- function(b) {
+  b$provenance$policy <- "native"
+  b$provenance$support <- list(scope = "native", calibrated = FALSE,
+                               rule = "native-v1")
+  b$frames$support_scope <- "native"
+  b$quantity <- list(domain = "unknown", unit = "native", gain = NA_real_,
+                     offset = NA_real_, applied = FALSE)
+  f <- b$frames
+  b$provenance$support_digest <- digest::digest(list(
+    b$provenance$product, f$support_reason, f$frame_flags, f$slot, f$time,
+    b$quality, b$valid, b$spatial, b$band_valid
+  ), algo = "sha256", serializeVersion = 2L)
+  b
+}
+
+test_that("conditional displays keep the measured flags and native codes", {
+  b <- spectral_fixture()
+  b$frames$frame_flags <- c(0L, 80L)
+  b$frames$support_scope <- "native"
+  b$frames$support_reason <- "conditional"
+  b$provenance$policy <- "native"
+  b$provenance$support <- list(scope = "native", calibrated = FALSE)
+  expect_error(hsa_render_frame(b, hsa_display_spec(c(0, 1)), 46), "native")
+  b$quality[1, 1, 2] <- 24L
+  b$valid[1, 1, , 2] <- FALSE
+  b$valid[2, 1, , 2] <- NA
+  b <- native_fixture(b)
+  changed <- b
+  changed$valid[1, 1, 1, 2] <- TRUE
+  expect_error(hsa_render_frame(changed, hsa_display_spec(c(0, 24)), 46), "native")
+  s <- hsa_display_spec(c(0, 24), unit = "native")
+  y <- hsa_render_frame(b, s, 46)
+  expect_equal(y$provenance$usable, 4)
+  expect_identical(y$provenance$quality, b$quality[, , 2])
+  expect_identical(y$provenance$frame$frame_flags, 80L)
+  expect_identical(y$legend$support_scope, "native")
+  expect_match(y$plot$labels$title, "native")
+  b$quality <- matrix(0L, 2, 3)
+  expect_error(hsa_render_frame(b, s, 46), "quality")
+})
