@@ -35,6 +35,8 @@ hsa_provenance(rings)$selection$ring_band_indices
 
 ## Guides
 
+[Read the illustrated guide](https://cttir.github.io/hyperspectaculR/articles/hyperspectaculR.html) for a moving target, a fixed colour scale and a per-band support audit.
+
 | Guide | What you will learn |
 |:--|:--|
 | [Spectral compositions](https://github.com/CTTIR/hyperspectaculR/blob/main/vignettes/hyperspectaculR.Rmd) | Trace band choices, masks and display limits from source values to a plot. |
@@ -108,7 +110,11 @@ regardless of `by`. Explicit wavelength targets select the nearest measured
 band, ties towards the shorter wavelength. Index requests are whole indices;
 physical requests require a strictly increasing numeric wavelength vector in nm.
 Cube fields use exact names (`data`, `mask`, `wavelengths`); similarly named
-metadata does not supply or override these fields.
+metadata does not supply or override these fields. A declared unknown
+wavelength axis uses band indices. Per-sample support from hyperspectR
+and hypermodR is honoured alongside the spatial mask. Density provenance
+separates `excluded_support` from nonfinite observations. Strict Cubert
+views require clear frame flags and measured quality.
 
 Available-case provenance retains each channel's selected-band count,
 minimum/maximum contributors, complete-pixel count and no-contributor-pixel

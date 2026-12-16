@@ -124,3 +124,22 @@ test_that("reference uncertainty follows verified samples only", {
   a$uncertainty <- u
   expect_error(hsa_render_frame(a, spec, 46, 2), "calibration")
 })
+
+test_that("a frame verifies all observations before selecting a plane", {
+  b <- spectral_fixture()
+  b$provenance$observation_sha256 <- strrep("d", 64)
+  spec <- hsa_display_spec(c(0, 25))
+  local_mocked_bindings(
+    .hsa_reader_validator = function(validator) {
+      expect_identical(validator, "hv_validate_block")
+      function(x) identical(x, b)
+    }
+  )
+  expect_true(all(hsa_render_frame(b, spec, 46)$state == "valid"))
+  a <- b
+  a$values[1] <- 999
+  expect_error(hsa_render_frame(a, spec, 46), "receipt")
+  a <- b
+  a$geometry$origin <- c(5, 3)
+  expect_error(hsa_render_frame(a, spec, 46), "receipt")
+})

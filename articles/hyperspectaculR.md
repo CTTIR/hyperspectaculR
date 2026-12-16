@@ -39,7 +39,9 @@ selection and slopes require nm.
 
 ``` r
 
-hsa_spectral_density(cube$data, nbins = 32)
+by_index <- cube$data
+attr(by_index, "mask") <- cube$mask
+hsa_spectral_density(by_index, nbins = 32)
 ```
 
 ![Histogram of finite synthetic pixel values across 12 band indices,
@@ -198,6 +200,16 @@ retained. Missing RGB values are transparent.
 
 ``` r
 
+complete <- sum(is.finite(strict$data$raw_b))
+partial <- sum(is.finite(available$data$raw_b))
+if (partial - complete != 2) cli::cli_abort("Unexpected RGB coverage.")
+c(complete = complete, available = partial)
+#>  complete available 
+#>       670       672
+```
+
+``` r
+
 p <- hsa_mandala(cube, n_rings = 8, stretch = "none",
                  display_limits = c(-1, 1))
 hsa_provenance(p)$enhancement
@@ -342,6 +354,113 @@ when comparing frames with compatible units and wavelengths. See
 [recorded
 replay](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd)
 for the source of a checked block.
+
+## A moving target on one colour scale
+
+A bright area moves across the field while a narrow strip at the top
+loses support. The synthetic block has three observations at unequal
+intervals. The two corners have the same intensity in every frame. They
+provide a control for accidental changes in contrast. Slot 17 has an
+excluded strip and an area with unknown quality.
+
+``` r
+
+yy <- row(matrix(0, 40, 56))
+xx <- col(yy)
+slots <- c(11L, 17L, 25L)
+times <- c(0, .35, 1.1)
+dims <- c(40, 56, 1, 3)
+signal <- array(.15, dims)
+for (i in seq_along(slots)) {
+  radius <- (xx - c(11, 23, 45)[i])^2 + (yy - 21)^2
+  signal[,,1,i] <- .15 + .72 * exp(-radius / 90)
+}
+signal[1, c(1, 56), 1, ] <- .15
+scene <- list(
+  values = signal, valid = array(TRUE, dims),
+  spatial = array(TRUE, dims[c(1, 2, 4)]), band_valid = matrix(TRUE, 1, 3),
+  frames = data.frame(slot = slots, frame_id = paste0("toy", slots), time = times),
+  bands = data.frame(wavelength = 550, native_index = 1L),
+  quantity = list(unit = "fraction"),
+  geometry = list(origin = c(0, 0), transform = diag(3)),
+  provenance = list(interpretation = "synthetic", product = "moving target")
+)
+scene$spatial[3:5, 5:32, 2] <- FALSE
+scene$valid[10:17, 44:51, 1, 2] <- NA
+fixed <- hsa_display_spec(c(0, 1), wavelength = 550, unit = "fraction")
+views <- lapply(slots, function(i) hsa_render_frame(scene, fixed, slot_id = i))
+used <- vapply(views, function(v) v$provenance$usable, numeric(1))
+if (!all(used == c(2240, 2092, 2240)) ||
+    !identical(views[[1]]$raster[1, 1], views[[2]]$raster[1, 1])) {
+  cli::cli_abort("The fixed-scale control or the retained area changed.")
+}
+data.frame(slot = slots, seconds = times, usable = used)
+#>   slot seconds usable
+#> 1   11    0.00   2240
+#> 2   17    0.35   2092
+#> 3   25    1.10   2240
+```
+
+``` r
+
+tiles <- do.call(rbind, lapply(seq_along(views), function(i) {
+  data.frame(x = as.vector(xx), y = as.vector(yy),
+    colour = as.vector(as.matrix(views[[i]]$raster)),
+    label = sprintf("Slot %d   /   %.2f s", slots[i], times[i]))
+}))
+# Raster storage and R matrix storage use different traversal orders.
+strip <- tiles$x %in% 5:32 & tiles$y %in% 3:5 & grepl("Slot 17", tiles$label)
+if (!all(tiles$colour[strip] == fixed$states["invalid"])) {
+  cli::cli_abort("The excluded strip moved during rendering.")
+}
+ggplot2::ggplot(tiles, ggplot2::aes(x, y, fill = colour)) +
+  ggplot2::geom_raster() + ggplot2::scale_fill_identity() +
+  ggplot2::scale_y_reverse() + ggplot2::coord_fixed(expand = FALSE) +
+  ggplot2::facet_wrap(~label, nrow = 1) + hsa_theme() +
+  ggplot2::labs(title = "Movement at 550 nm",
+    subtitle = "Fixed range 0 to 1   ·   Magenta excluded   ·   Grey unknown",
+    caption = "Synthetic fractional values   /   No spatial registration")
+```
+
+![Three synthetic 550 nm frames share a fixed colour scale. The bright
+peak moves right. The middle image has a magenta excluded strip and a
+grey unknown patch.](hyperspectaculR_files/figure-html/time-strip-1.png)
+
+All three panels use the same palette and limits. Compare the
+coordinates of the peak, then the background. A fixed detector pixel
+samples different parts of the moving target. Comparing the same tissue
+over time would require registration with an independently assessed
+error.
+
+For a TIVITA scan with an unverified wavelength axis, keep the image in
+band-index coordinates. The following control removes the physical axis
+and excludes one sample at a single band. A whole-pixel mask would erase
+eleven other observations.
+
+``` r
+
+scan <- cube
+scan$metadata$wavelengths_known <- FALSE
+scan$metadata$sample_valid <- array(TRUE, dim(scan$data))
+scan$metadata$sample_valid[7, 6, 4] <- NA
+check <- hsa_provenance(hsa_spectral_density(scan))
+if (!identical(check$cube$coordinate_kind, "band_index") ||
+    check$missingness$excluded_support[4] != 1) {
+  cli::cli_abort("The nominal axis or sample exclusions were lost.")
+}
+data.frame(band = 1:4, eligible = check$missingness$eligible[1:4],
+           nonfinite = check$missingness$nonfinite[1:4])
+#>   band eligible nonfinite
+#> 1    1      672         0
+#> 2    2      672         1
+#> 3    3      672         1
+#> 4    4      671         0
+```
+
+A checked reference block requires the matching hypervideoR validator.
+For those frames, inspect `view$provenance$uncertainty` on the selected
+plane alongside the validity states. Clipping a display colour has no
+effect on measurement uncertainty.
 
 ## Exact density populations
 
