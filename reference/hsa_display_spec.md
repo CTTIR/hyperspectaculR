@@ -6,7 +6,10 @@ remain missing. This interface performs no calibration or registration.
 Conditional native readings are labelled on the plot. Provenance retains
 the selected quality plane, source evidence and original frame warnings.
 Spectral flux measures change along bands, while event curves use
-elapsed time.
+elapsed time. Reference calibration requires verification through
+hypervideoR. The selected plane of standard uncertainties is saved in
+the uncertainty field of the plot provenance, independently of display
+limits.
 
 ## Usage
 
