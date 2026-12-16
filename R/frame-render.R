@@ -141,11 +141,13 @@ hsa_event_view <- function(summary, spec, events = numeric(), max_gap = Inf) {
     p <- p + ggplot2::geom_ribbon(data = lines, ggplot2::aes(ymin = .data$lower,
               ymax = .data$upper), alpha = .2)
   }
-  if (nrow(lines)) p <- p + ggplot2::geom_path(data = lines)
+  if (nrow(lines)) p <- p + ggplot2::geom_path(data = lines, colour = "#14617B", linewidth = .8)
   if (length(events)) p <- p + ggplot2::geom_vline(xintercept = events, linetype = 2)
-  p <- p + ggplot2::geom_point() + ggplot2::coord_cartesian(ylim = spec$limits) +
+  p <- p + ggplot2::geom_point(colour = "#173044", size = 2) + ggplot2::coord_cartesian(ylim = spec$limits) +
     ggplot2::labs(x = "Elapsed time (s)", y = spec$unit,
-                  caption = paste(sum(!keep), "excluded observations")) + hsa_theme()
+                  caption = paste(sum(!keep), "excluded", if (sum(!keep) == 1) "observation" else "observations")) +
+    ggplot2::theme_bw(base_size = 11) +
+    ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
   attr(p, "hsa_provenance") <- list(spec = spec, max_gap = max_gap, events = events,
                                      excluded = which(!keep))
   p

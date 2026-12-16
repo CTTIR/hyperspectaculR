@@ -41,4 +41,6 @@ test_that("time gaps and invalid samples break trajectories", {
   expect_identical(p$data$run,c(1L,1L,3L,4L,4L))
   expect_equal(hsa_provenance(p)$excluded,3)
   expect_no_error(ggplot2::ggplot_build(p))
+  expect_false(inherits(p$theme$axis.text, "element_blank"))
+  expect_false(inherits(p$theme$axis.title, "element_blank"))
 })
