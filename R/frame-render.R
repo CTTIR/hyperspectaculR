@@ -94,6 +94,10 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
     }
     original <- matrix(original[,,i], d[1], d[2])
   }
+  if (!is.null(frame$provenance[["observation_sha256"]])) {
+    check <- .hsa_reader_validator("hv_validate_block")
+    if (!isTRUE(check(frame))) cli::cli_abort("Invalid observation receipt.")
+  }
   native <- .hsa_native_support(frame)
   uncertainty <- .hsa_reference_uncertainty(frame)
   if ((!is.null(spec$unit) && !identical(unit, spec$unit)) ||
@@ -220,11 +224,14 @@ hsa_event_view <- function(summary, spec, events = numeric(), max_gap = Inf) {
 }
 
 .hsa_reference_validator <- function() {
+  .hsa_reader_validator("hv_validate_calibration")
+}
+
+.hsa_reader_validator <- function(validator) {
   pkg <- "hypervideoR"
-  validator <- "hv_validate_calibration"
   if (!requireNamespace(pkg, quietly = TRUE) ||
       !validator %in% getNamespaceExports(pkg)) {
-    cli::cli_abort("Update hypervideoR to verify reference calibration.")
+    cli::cli_abort("Update hypervideoR to verify the block receipt.")
   }
   getExportedValue(pkg, validator)
 }
