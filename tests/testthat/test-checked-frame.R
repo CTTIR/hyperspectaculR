@@ -86,3 +86,12 @@ test_that("conditional displays keep the measured flags and native codes", {
   b$quality <- matrix(0L, 2, 3)
   expect_error(hsa_render_frame(b, s, 46), "quality")
 })
+
+test_that("a derived rendering keeps the original quality plane", {
+  b <- spectral_fixture()
+  b$stored_quality <- array(0L, dim(b$quality))
+  b$stored_quality[1, 2, 2] <- 24L
+  y <- hsa_render_frame(b, hsa_display_spec(c(0, 24)), 46)
+  expect_identical(y$provenance$stored_quality, b$stored_quality[, , 2])
+  expect_identical(y$state[1, 2], "invalid")
+})

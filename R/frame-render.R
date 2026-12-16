@@ -84,6 +84,13 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
     if (!identical(dim(quality), d[c(1,2,4)])) cli::cli_abort("Invalid quality plane.")
     quality <- matrix(quality[,,i], d[1], d[2])
   }
+  original <- frame[["stored_quality"]]
+  if (!is.null(original)) {
+    if (!is.numeric(original) || !identical(dim(original), d[c(1,2,4)])) {
+      cli::cli_abort("Invalid original quality plane.")
+    }
+    original <- matrix(original[,,i], d[1], d[2])
+  }
   native <- .hsa_native_support(frame)
   if ((!is.null(spec$unit) && !identical(unit, spec$unit)) ||
       (!is.null(spec$wavelength) && !isTRUE(wl == spec$wavelength))) {
@@ -97,6 +104,7 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
   pix <- function(x) matrix(x, d[1], d[2])
   v <- pix(frame$values[,,band,i])
   ok <- pix(frame$valid[,,band,i]) & pix(frame$spatial[,,i]) & frame$band_valid[band,i]
+  if (!is.null(original)) ok <- ok & original == 0L
   state <- pix("valid")
   state[!is.finite(v) | (!is.na(ok) & !ok)] <- "invalid"
   state[is.na(ok)] <- "unknown"
@@ -114,7 +122,7 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
   record <- list(schema_version = "2.0", frame = f[i,,drop = FALSE],
                  spec = spec, source = frame$provenance, geometry = frame$geometry,
                  band = frame$bands[band,,drop = FALSE], quantity = frame$quantity,
-                 quality = quality,
+                 quality = quality, stored_quality = original,
                  usable = sum(good), clipped = sum(good & (v < spec$limits[1] | v > spec$limits[2])))
   df <- .as_long(hex, "hex")
   plot <- .render_fusion(df, FALSE, paste("Slot", slot_id, "band", band),
