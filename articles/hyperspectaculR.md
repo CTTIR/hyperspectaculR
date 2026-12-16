@@ -3,6 +3,14 @@
 ![hyperspectaculR logo](figures/logo.svg)![hyperspectaculR
 logo](figures/logo-dark.svg)
 
+**CTTIR · Hyperspectral imaging** ·
+[hyperspectaculR](https://github.com/CTTIR/hyperspectaculR) ·
+[Suite](https://github.com/CTTIR/hyperloom)
+
+Build a synthetic composition and inspect the band selection behind it.
+Then compare fixed display limits across time while keeping gaps
+visible.
+
 hyperspectaculR creates compositions and descriptive summaries from an
 `hsi_cube` or real numeric `(rows, cols, bands)` array. Reading
 recordings and calibration happen upstream. The default label is **input
@@ -296,6 +304,44 @@ font or a different panel width require a fresh visual check. Inspect
 `hsa_provenance(components[[1]])` or the second component for
 calculation details; the combined patchwork intentionally has no single
 provenance record.
+
+## Compare observations across time
+
+A change between spectral bands is different from a change between
+acquisitions. For a time trace, supply elapsed seconds and an explicit
+validity flag for each observation. The synthetic example has one
+invalid sample and a long interval before the last pair of measurements.
+
+``` r
+
+trace <- data.frame(
+  time = c(0, .1, .2, .3, .4, 1.9, 2),
+  value = c(.2, .3, .4, .45, .55, .7, .65),
+  valid = c(TRUE, TRUE, FALSE, TRUE, TRUE, TRUE, TRUE)
+)
+spec <- hsa_display_spec(c(0, 1), unit = "fraction")
+curve <- hsa_event_view(trace, spec, max_gap = .5)
+curve
+```
+
+![Three separate runs of synthetic values with breaks at an invalid
+observation and a long
+interval.](hyperspectaculR_files/figure-html/elapsed-gaps-1.png)
+
+``` r
+
+hsa_provenance(curve)$excluded
+#> [1] 3
+```
+
+The half-second limit belongs to this demonstration. Select it from the
+acquisition protocol for real data. For recorded images, use
+`hsa_render_frame(block, spec, slot_id = 2L)` with the original slot
+identifier and a block containing that slot. Keep the same specification
+when comparing frames with compatible units and wavelengths. See
+[recorded
+replay](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd)
+for the source of a checked block.
 
 ## Exact density populations
 
