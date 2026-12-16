@@ -39,6 +39,7 @@ reference:
   - title: Rendering provenance
     contents:
       - hsa_provenance
+      - hsa_display_spec
 
   - title: Appearance
     desc: >

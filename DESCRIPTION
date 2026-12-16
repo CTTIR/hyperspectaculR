@@ -23,6 +23,7 @@ Roxygen: list(markdown = TRUE)
 Depends:
     R (>= 4.1.0)
 Imports:
+    digest,
     cli,
     ggplot2 (>= 3.4.0),
     grDevices,
