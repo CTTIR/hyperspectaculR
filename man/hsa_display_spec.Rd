@@ -58,6 +58,8 @@ ggplot of observed runs with explicit breaks.
 Share one display specification across all frames of a comparison.
 The band index refers to a column of the selected band table. Missing
 times remain missing. This interface performs no calibration or registration.
+Conditional native readings are labelled on the plot. Provenance retains
+the selected quality plane, source evidence and original frame warnings.
 Spectral flux measures change along bands, while event curves use elapsed time.
 }
 \examples{

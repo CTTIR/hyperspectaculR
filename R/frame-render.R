@@ -3,6 +3,8 @@
 #' Share one display specification across all frames of a comparison.
 #' The band index refers to a column of the selected band table. Missing
 #' times remain missing. This interface performs no calibration or registration.
+#' Conditional native readings are labelled on the plot. Provenance retains
+#' the selected quality plane, source evidence and original frame warnings.
 #' Spectral flux measures change along bands, while event curves use elapsed time.
 #' @param limits Two increasing fixed rendering limits.
 #' @param palette Palette accepted by [hsa_palette()].
@@ -77,6 +79,12 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
   if (band > d[3]) cli::cli_abort("Unknown band.")
   wl <- frame$bands$wavelength[band]
   unit <- frame$quantity$unit
+  quality <- frame$quality
+  if (!is.null(quality)) {
+    if (!identical(dim(quality), d[c(1,2,4)])) cli::cli_abort("Invalid quality plane.")
+    quality <- matrix(quality[,,i], d[1], d[2])
+  }
+  native <- .hsa_native_support(frame)
   if ((!is.null(spec$unit) && !identical(unit, spec$unit)) ||
       (!is.null(spec$wavelength) && !isTRUE(wl == spec$wavelength))) {
     cli::cli_abort("Input unit or wavelength does not match the fixed display.")
@@ -106,15 +114,16 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
   record <- list(schema_version = "2.0", frame = f[i,,drop = FALSE],
                  spec = spec, source = frame$provenance, geometry = frame$geometry,
                  band = frame$bands[band,,drop = FALSE], quantity = frame$quantity,
+                 quality = quality,
                  usable = sum(good), clipped = sum(good & (v < spec$limits[1] | v > spec$limits[2])))
   df <- .as_long(hex, "hex")
   plot <- .render_fusion(df, FALSE, paste("Slot", slot_id, "band", band),
                          paste("Fixed range", paste(spec$limits, collapse = " to "), unit)) +
-    ggplot2::labs(title = "Measured band")
+    ggplot2::labs(title = if (native) "Conditional native band" else "Measured band")
   attr(plot, "hsa_provenance") <- record
   list(raster = grDevices::as.raster(hex), state = state, plot = plot,
        legend = list(limits = spec$limits, colours = spec$colours, states = spec$states,
-                     unit = unit), provenance = record)
+                     unit = unit, support_scope = f$support_scope[i]), provenance = record)
 }
 
 #' @rdname hsa_display_spec
@@ -151,4 +160,28 @@ hsa_event_view <- function(summary, spec, events = numeric(), max_gap = Inf) {
   attr(p, "hsa_provenance") <- list(spec = spec, max_gap = max_gap, events = events,
                                      excluded = which(!keep))
   p
+}
+
+# Verify the portable native-v1 receipt without opening a device or SDK.
+.hsa_native_support <- function(b) {
+  p <- b$provenance
+  f <- b$frames
+  if (!identical(p$policy, "native") && is.null(p[["support"]]) &&
+      is.null(p$support_digest) && is.null(f$support_scope) &&
+      is.null(f$support_reason)) return(FALSE)
+  evidence <- list(scope = "native", calibrated = FALSE, rule = "native-v1")
+  quantity <- list(domain = "unknown", unit = "native", gain = NA_real_,
+                   offset = NA_real_, applied = FALSE)
+  key <- digest::digest(list(
+    p$product, f$support_reason, f$frame_flags, f$slot, f$time,
+    b$quality, b$valid, b$spatial, b$band_valid
+  ), algo = "sha256", serializeVersion = 2L)
+  if (!identical(p$policy, "native") || !identical(p[["support"]], evidence) ||
+      !identical(f$support_scope, rep("native", nrow(f))) ||
+      !is.character(f$support_reason) || anyNA(f$support_reason) ||
+      any(!nzchar(f$support_reason)) || !identical(b$quantity, quantity) ||
+      !identical(key, p$support_digest)) {
+    cli::cli_abort("Missing or inconsistent native support. Read the original block again.")
+  }
+  TRUE
 }
