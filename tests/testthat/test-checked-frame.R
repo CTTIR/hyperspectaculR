@@ -95,3 +95,32 @@ test_that("a derived rendering keeps the original quality plane", {
   expect_identical(y$provenance$stored_quality, b$stored_quality[, , 2])
   expect_identical(y$state[1, 2], "invalid")
 })
+
+test_that("reference uncertainty follows verified samples only", {
+  b <- spectral_fixture()
+  u <- array(seq_along(b$values) / 100, dim(b$values))
+  b$uncertainty <- u
+  b$provenance$calibration <- list(id = "test")
+  b$frames$calibration_id <- "test"
+  b$frames$frame_flags <- NA_integer_
+  local_mocked_bindings(
+    .hsa_reference_validator = function() function(x) identical(x, b)
+  )
+  spec <- hsa_display_spec(c(0, 25))
+  z <- hsa_render_frame(b, spec, 46, 2)
+  expect_identical(z$provenance$uncertainty, u[,,2,2])
+  expect_identical(hsa_provenance(z$plot)$uncertainty, u[,,2,2])
+  expect_true(is.na(z$provenance$frame$frame_flags))
+  a <- b
+  a$uncertainty[1] <- 42
+  expect_error(hsa_render_frame(a, spec, 46, 2), "calibration")
+  a <- spectral_fixture()
+  a$frames$calibration_id <- "partial"
+  expect_error(hsa_render_frame(a, spec, 46, 2), "calibration")
+  a <- spectral_fixture()
+  a$provenance$calibration <- list()
+  expect_error(hsa_render_frame(a, spec, 46, 2), "calibration")
+  a <- spectral_fixture()
+  a$uncertainty <- u
+  expect_error(hsa_render_frame(a, spec, 46, 2), "calibration")
+})

@@ -6,6 +6,9 @@
 #' Conditional native readings are labelled on the plot. Provenance retains
 #' the selected quality plane, source evidence and original frame warnings.
 #' Spectral flux measures change along bands, while event curves use elapsed time.
+#' Reference calibration requires verification through hypervideoR. The
+#' selected plane of standard uncertainties is saved in the uncertainty
+#' field of the plot provenance, independently of display limits.
 #' @param limits Two increasing fixed rendering limits.
 #' @param palette Palette accepted by [hsa_palette()].
 #' @param unit Optional required unit of the input block.
@@ -92,6 +95,7 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
     original <- matrix(original[,,i], d[1], d[2])
   }
   native <- .hsa_native_support(frame)
+  uncertainty <- .hsa_reference_uncertainty(frame)
   if ((!is.null(spec$unit) && !identical(unit, spec$unit)) ||
       (!is.null(spec$wavelength) && !isTRUE(wl == spec$wavelength))) {
     cli::cli_abort("Input unit or wavelength does not match the fixed display.")
@@ -124,6 +128,9 @@ hsa_render_frame <- function(frame, spec, slot_id = NULL, band = 1L, expected = 
                  band = frame$bands[band,,drop = FALSE], quantity = frame$quantity,
                  quality = quality, stored_quality = original,
                  usable = sum(good), clipped = sum(good & (v < spec$limits[1] | v > spec$limits[2])))
+  if (!is.null(uncertainty)) {
+    record$uncertainty <- pix(uncertainty[,,band,i])
+  }
   df <- .as_long(hex, "hex")
   plot <- .render_fusion(df, FALSE, paste("Slot", slot_id, "band", band),
                          paste("Fixed range", paste(spec$limits, collapse = " to "), unit)) +
@@ -192,4 +199,32 @@ hsa_event_view <- function(summary, spec, events = numeric(), max_gap = Inf) {
     cli::cli_abort("Missing or inconsistent native support. Read the original block again.")
   }
   TRUE
+}
+
+# A receipt must be verified before selecting any part of the source.
+.hsa_reference_uncertainty <- function(b) {
+  if (
+    !"uncertainty" %in% names(b) &&
+      !"calibration" %in% names(b$provenance) &&
+      !"calibration_id" %in% names(b$frames)
+  ) {
+    return(NULL)
+  }
+  check <- .hsa_reference_validator()
+  u <- b[["uncertainty"]]
+  if (!isTRUE(check(b)) || !is.double(u) ||
+        !identical(dim(u), dim(b$values))) {
+    cli::cli_abort("Invalid reference calibration or uncertainty.")
+  }
+  u
+}
+
+.hsa_reference_validator <- function() {
+  pkg <- "hypervideoR"
+  validator <- "hv_validate_calibration"
+  if (!requireNamespace(pkg, quietly = TRUE) ||
+      !validator %in% getNamespaceExports(pkg)) {
+    cli::cli_abort("Update hypervideoR to verify reference calibration.")
+  }
+  getExportedValue(pkg, validator)
 }
