@@ -7,6 +7,8 @@ Zenodo DOI reserved for the release: `10.5281/zenodo.21889974` (not yet publishe
 [![R-CMD-check](https://github.com/CTTIR/hyperspectaculR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/CTTIR/hyperspectaculR/actions/workflows/R-CMD-check.yaml)
 [![pkgdown](https://github.com/CTTIR/hyperspectaculR/actions/workflows/pkgdown.yaml/badge.svg)](https://cttir.github.io/hyperspectaculR/)
 
+[CTTIR](https://cttir.github.io/website/) · [Hyperspectral imaging](https://cttir.github.io/website/projects/hsi-tissue-characterization/) · [hyperloom](https://github.com/CTTIR/hyperloom)
+
 Artistic compositions and descriptive summaries of hyperspectral imagery.
 Version **0.3.0** consumes an `hsi_cube` or numeric `(rows, cols, bands)`
 array and returns composable ggplots. It does not read recordings, calibrate
@@ -18,6 +20,25 @@ structure. Supported edge cases include single-band density, repeated mandala
 selections, overlapping fusion groups and singleton quartiles; these can
 reduce to a single-band result. Every figure records what was calculated and
 how it was displayed.
+
+## Quickstart
+
+Make a synthetic cube and check which measured band each ring represents.
+
+```r
+library(hyperspectaculR)
+cube <- hsa_demo_cube(rows = 24, cols = 32, bands = 12, seed = 42)
+rings <- hsa_mandala(cube, n_rings = 8, sampling = "wavelength")
+print(rings)
+hsa_provenance(rings)$selection$ring_band_indices
+```
+
+## Guides
+
+| Guide | What you will learn |
+|:--|:--|
+| [Spectral compositions](https://github.com/CTTIR/hyperspectaculR/blob/main/vignettes/hyperspectaculR.Rmd) | Trace band choices, masks and display limits from source values to a plot. |
+| [Recorded replay](https://github.com/CTTIR/hypervideoR/blob/main/vignettes/recorded-replay.Rmd) | Read original slots and retain elapsed times and gaps before comparing frames. |
 
 ## Install and reproduce
 
