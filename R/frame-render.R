@@ -24,6 +24,9 @@
 #'   to guard against stale playback responses.
 #' @param summary Data frame in acquisition order with numeric time in seconds
 #'   and value, logical valid and optional lower, upper and segment columns.
+#'   State, skipped slots and explicit clock breaks also split runs.
+#'   Use one sequence and clock. Tracked series require the matching
+#'   hypervideoR validator and retain the original motion gap limit.
 #' @param events Optional finite elapsed times of already estimated events.
 #' @param max_gap Maximum elapsed seconds across which a line may be drawn.
 #' @return A fixed display specification, a list containing a colour raster,
@@ -154,12 +157,39 @@ hsa_event_view <- function(summary, spec, events = numeric(), max_gap = Inf) {
       !is.numeric(d$value) || !is.logical(d$valid) || !is.numeric(max_gap) ||
       length(max_gap) != 1L || is.na(max_gap) || max_gap <= 0 ||
       !is.numeric(events) || any(!is.finite(events))) cli::cli_abort("Invalid event series.")
+  analysis <- attr(d, "analysis", exact = TRUE)
+  if (!is.null(analysis$motion) || "motion_state" %in% names(d) ||
+      !is.null(attr(d, "series_digest", exact = TRUE))) {
+    check <- .hsa_reader_validator("hv_validate_series")
+    if (!isTRUE(check(d))) cli::cli_abort("Invalid motion record.")
+    max_gap <- min(max_gap, analysis$motion$max_gap)
+  }
+  .hsa_temporal_spec(analysis, analysis$unit, spec)
+  for (field in intersect(c("sequence_id", "clock_id"), names(d))) {
+    id <- unique(d[[field]])
+    if (length(id) != 1L || anyNA(id) || !nzchar(trimws(as.character(id)))) {
+      cli::cli_abort("Use a single identified sequence and clock.")
+    }
+  }
   t <- d$time
   keep <- d$valid %in% TRUE & is.finite(t) & is.finite(d$value)
+  if ("state" %in% names(d)) keep <- keep & d$state %in% "present"
   if (!any(keep)) cli::cli_abort("No valid timed measurements.")
   segment <- if (is.null(d$segment)) rep(1L, nrow(d)) else d$segment
   boundary <- !keep[-1] | !keep[-nrow(d)] | diff(t) <= 0 | diff(t) > max_gap |
     segment[-1] != segment[-nrow(d)]
+  if ("slot" %in% names(d)) {
+    slot <- d$slot
+    if (!is.numeric(slot) || any(!is.finite(slot) | slot < 1 |
+                                 slot != floor(slot)) || any(diff(slot) <= 0)) {
+      cli::cli_abort("Use ordered original slots.")
+    }
+    boundary <- boundary | diff(slot) != 1
+  }
+  if ("break_before" %in% names(d)) {
+    if (!is.logical(d$break_before)) cli::cli_abort("Invalid clock breaks.")
+    boundary <- boundary | !(d$break_before[-1] %in% FALSE)
+  }
   d$run <- cumsum(c(TRUE, is.na(boundary) | boundary))
   shown <- d[keep,,drop = FALSE]
   lines <- shown[duplicated(shown$run) | duplicated(shown$run, fromLast = TRUE),,drop = FALSE]
@@ -172,12 +202,15 @@ hsa_event_view <- function(summary, spec, events = numeric(), max_gap = Inf) {
   if (nrow(lines)) p <- p + ggplot2::geom_path(data = lines, colour = "#14617B", linewidth = .8)
   if (length(events)) p <- p + ggplot2::geom_vline(xintercept = events, linetype = 2)
   p <- p + ggplot2::geom_point(colour = "#173044", size = 2) + ggplot2::coord_cartesian(ylim = spec$limits) +
-    ggplot2::labs(x = "Elapsed time (s)", y = spec$unit,
+    ggplot2::labs(x = "Elapsed time (s)",
+                  y = if (is.null(spec$unit)) analysis$unit else spec$unit,
+                  subtitle = .hsa_temporal_scope(analysis),
                   caption = paste(sum(!keep), "excluded", if (sum(!keep) == 1) "observation" else "observations")) +
     ggplot2::theme_bw(base_size = 11) +
     ggplot2::theme(panel.grid.minor = ggplot2::element_blank())
   attr(p, "hsa_provenance") <- list(spec = spec, max_gap = max_gap, events = events,
-                                     excluded = which(!keep))
+                                     analysis = analysis, excluded = which(!keep),
+                                     series_digest = attr(summary, "series_digest"))
   p
 }
 

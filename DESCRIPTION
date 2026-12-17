@@ -32,6 +32,7 @@ Imports:
     stats,
     viridisLite (>= 0.4.0)
 Suggests:
+    hypervideoR,
     hyperspectR,
     tivis.r,
     patchwork,

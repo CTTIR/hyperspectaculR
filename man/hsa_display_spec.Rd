@@ -43,7 +43,10 @@ frames and bands tables, geometry, quantity and provenance.}
 to guard against stale playback responses.}
 
 \item{summary}{Data frame in acquisition order with numeric time in seconds
-and value, logical valid and optional lower, upper and segment columns.}
+and value, logical valid and optional lower, upper and segment columns.
+State, skipped slots and explicit clock breaks also split runs.
+Use one sequence and clock. Tracked series require the matching
+hypervideoR validator and retain the original motion gap limit.}
 
 \item{events}{Optional finite elapsed times of already estimated events.}
 

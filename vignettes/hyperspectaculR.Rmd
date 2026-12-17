@@ -304,6 +304,43 @@ For those frames, inspect `view$provenance$uncertainty` on the selected
 plane alongside the validity states. Clipping a display colour has no
 effect on measurement uncertainty.
 
+## Read a change map alongside its time coverage
+
+The synthetic target moves through a pulse. At a fixed pixel, a large
+mean change can reflect either the pulse or the target entering the field.
+Use the first three observed samples as a baseline. Each eligible pair
+contributes a trapezoid weighted by its measured duration. The default
+requires every response interval. The first map shows mean change and
+uses magenta for unsupported locations. The second shows the fraction
+of response time actually covered, including zero support.
+
+```{r response-available}
+video_ready <- requireNamespace("hypervideoR", quietly = TRUE) &&
+  "hv_response_map" %in% getNamespaceExports("hypervideoR")
+```
+
+```{r response-grid, eval=video_ready, fig.height=4.8, fig.width=7.6, fig.alt="Fixed coordinates show a moving synthetic target and patches of unsupported signal. The second panel quantifies local time coverage."}
+h <- hypervideoR::hv_open(hypervideoR::hv_example())
+b <- tryCatch(hypervideoR::hv_read_block(h, bands = 7),
+              finally = hypervideoR::hv_close(h))
+m <- hypervideoR::hv_response_map(
+  b, band = 1, baseline = b$frames$time[c(1, 3)], max_gap = .25
+)
+signal_spec <- hsa_display_spec(c(-250, 250), unit = "native", wavelength = 600)
+support_spec <- hsa_display_spec(c(0, 1), unit = "fraction")
+signal <- hsa_response_view(m, signal_spec, expected = b$provenance$product)
+signal
+hsa_response_view(m, support_spec, metric = "coverage")
+hsa_provenance(signal)[c("usable", "clipped", "ineligible")]
+```
+
+Use a recent **hypervideoR** with `hv_response_map()` to run these chunks.
+For area use `unit = "native s"` on this example. For peak time use
+`unit = "s"`. An isolated maximum between unsupported intervals contributes
+to neither area nor peak. Do not equate any fixed coordinate with a tracked
+tissue location. When following a region, use `hsa_event_view()` on the
+intact proposed trajectory and inspect the motion independently.
+
 ## Exact density populations
 
 ```{r density, fig.height=4.6, fig.alt="Per-band retained shares for synthetic values from 0.1 to 0.6, with binned means, pixel envelopes and global raw-value percentile references."}
