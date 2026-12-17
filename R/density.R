@@ -354,6 +354,11 @@ hsa_spectral_density <- function(cube, nbins = 128L, limits = NULL,
   below <- above <- nonfinite <- finite <- kept <- numeric(nb)
   eligible <- rep(eligible_per_band, nb)
   for (band in seq_len(nb)) {
+    if (!is.null(cb$valid)) {
+      supported <- cb$valid[,,band] %in% TRUE
+      if (!is.null(cb$mask)) supported <- supported & as.vector(cb$mask)
+      eligible[band] <- sum(supported)
+    }
     band_values <- .cube_band(cb, band)
     values <- band_values[is.finite(band_values)]
     finite[band] <- length(values)
@@ -512,6 +517,7 @@ hsa_spectral_density <- function(cube, nbins = 128L, limits = NULL,
     ),
     missingness = list(
       masked_spatial = .cube_info(cb)$excluded_spatial,
+      excluded_support = eligible_per_band - eligible,
       eligible = eligible, finite = finite, nonfinite = nonfinite,
       below = below, kept = kept, above = above
     ),

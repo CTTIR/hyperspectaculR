@@ -397,3 +397,38 @@ test_that("demo arguments and palette controls are strict and RNG absence is pre
   invisible(hsa_demo_cube(rows = 1, cols = 1, bands = 1))
   expect_false(exists(".Random.seed", envir = globalenv(), inherits = FALSE))
 })
+
+test_that("nominal axes and quality exclusions survive static compositions", {
+  x <- hsa_demo_cube(4, 5, 3)
+  d <- dim(x$data)
+  x$metadata$wavelengths_known <- FALSE
+  x$metadata$sample_valid <- array(TRUE, d)
+  x$metadata$sample_valid[1:2, 1, 1] <- c(FALSE, NA)
+  p <- hsa_spectral_density(x)
+  record <- hsa_provenance(p)
+  expect_identical(record$cube$coordinate_kind, "band_index")
+  expect_equal(record$missingness$finite, c(18, 20, 20))
+  expect_equal(record$missingness$excluded_support, c(2, 0, 0))
+  expect_equal(record$missingness$nonfinite, c(0, 0, 0))
+  expect_error(hsa_spectral_gradient(x), "wavelength")
+  expect_equal(sum(is.na(hsa_spectral_flux(x)$data$raw_value)), 2)
+  x$metadata$hypermodR <- list(hv_qc = list(
+    valid = array(TRUE, c(d, 1)), spatial = array(TRUE, c(d[1:2], 1)),
+    band_valid = matrix(c(TRUE, FALSE, TRUE), 3, 1)))
+  x$metadata$hypermodR$hv_qc$valid[1, 1, 3, 1] <- NA
+  z <- hsa_provenance(hsa_spectral_density(x))
+  expect_equal(z$missingness$finite, c(18, 0, 19))
+  x$metadata$hypermodR$hv_qc$valid <- array(TRUE, d)
+  expect_error(hsa_fusion(x), "support")
+})
+
+test_that("strict static Cubert views retain acquisition and original pixel flags", {
+  x <- hsa_demo_cube(4, 5, 3)
+  x$metadata <- list(source = "Cubert", frame_flags = 0L, stored_flags = 2L,
+    native_quality = matrix(0, 4, 5), stored_quality = matrix(0, 4, 5))
+  expect_error(hsa_mandala(x), "Cubert quality")
+  x$metadata$stored_flags <- 0L
+  x$metadata$stored_quality[1, 2] <- 24
+  x$metadata$native_quality[1, 1] <- NA
+  expect_equal(hsa_provenance(hsa_spectral_density(x))$missingness$finite, rep(18, 3))
+})

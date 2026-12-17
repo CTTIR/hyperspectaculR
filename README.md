@@ -35,6 +35,8 @@ hsa_provenance(rings)$selection$ring_band_indices
 
 ## Guides
 
+[Read the illustrated guide](https://cttir.github.io/hyperspectaculR/articles/hyperspectaculR.html) for a moving target, a fixed colour scale and a per-band support audit.
+
 | Guide | What you will learn |
 |:--|:--|
 | [Spectral compositions](https://github.com/CTTIR/hyperspectaculR/blob/main/vignettes/hyperspectaculR.Rmd) | Trace band choices, masks and display limits from source values to a plot. |
@@ -108,7 +110,11 @@ regardless of `by`. Explicit wavelength targets select the nearest measured
 band, ties towards the shorter wavelength. Index requests are whole indices;
 physical requests require a strictly increasing numeric wavelength vector in nm.
 Cube fields use exact names (`data`, `mask`, `wavelengths`); similarly named
-metadata does not supply or override these fields.
+metadata does not supply or override these fields. A declared unknown
+wavelength axis uses band indices. Per-sample support from hyperspectR
+and hypermodR is honoured alongside the spatial mask. Density provenance
+separates `excluded_support` from nonfinite observations. Strict Cubert
+views require clear frame flags and measured quality.
 
 Available-case provenance retains each channel's selected-band count,
 minimum/maximum contributors, complete-pixel count and no-contributor-pixel
@@ -167,6 +173,30 @@ the displayed range; they are separate from image enhancement endpoints.
 Histogram rectangles use midpoint boundaries on irregular spectral grids;
 one band uses a disclosed coordinate width of one. Raw counts, breaks,
 references and accounting are available through `hsa_provenance()`.
+
+## Recorded change and coverage
+
+With a current [hypervideoR](https://github.com/CTTIR/hypervideoR), show
+the mean change after an initial baseline on a fixed grid. Use the same
+display limits for each comparable recording. The example uses a synthetic
+moving target with a pulse in its 600 nm band.
+
+```r
+h <- hypervideoR::hv_open(hypervideoR::hv_example())
+b <- tryCatch(hypervideoR::hv_read_block(h, bands = 7),
+              finally = hypervideoR::hv_close(h))
+m <- hypervideoR::hv_response_map(b, 1, b$frames$time[c(1, 3)], .25)
+spec <- hsa_display_spec(c(-250, 250), unit = "native", wavelength = 600)
+signal <- hsa_response_view(m, spec, expected = b$provenance$product)
+signal
+hsa_response_view(m, hsa_display_spec(c(0, 1), unit = "fraction"), "coverage")
+```
+
+![Mean change at fixed coordinates with insufficient support in magenta.](man/figures/response-view.png)
+
+Check the coverage panel for unsupported locations. Movement alone can
+produce spatial changes. `hsa_event_view()` labels proposed tracks and
+breaks lines at skipped slots, missing observations and clock boundaries.
 
 ## Experimental descriptive summaries
 

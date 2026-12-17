@@ -8,7 +8,9 @@ public_files <- unlist(lapply(public_directories, function(directory) {
   list.files(directory, pattern = "[.](R|Rmd|md|csv|txt|svg)$",
              recursive = TRUE, full.names = TRUE)
 }), use.names = FALSE)
-readme_images <- c("man/figures/logo.svg", paste0(
+readme_images <- c("man/figures/logo.svg", "man/figures/logo-with-name.png",
+                   "man/figures/logo-with-name-dark.png",
+                   "man/figures/response-view.png", paste0(
   "man/figures/gallery-", c("mandala", "flux", "fusion", "density", "gradient", "quartiles"),
   ".png"
 ))

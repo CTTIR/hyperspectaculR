@@ -89,6 +89,55 @@ NULL
   as.integer(floor(scale * min(maximum, max(minimum, 56 * aspect))))
 }
 
+# A cube may carry narrower per-band support than its spatial mask.
+.cube_support <- function(m, d, mask) {
+  valid <- m[["sample_valid"]]
+  if (!is.null(valid) && (!is.logical(valid) || !identical(unname(dim(valid)), d))) {
+    cli::cli_abort("Invalid sample support.")
+  }
+  h <- m[["hypermodR"]]
+  qc <- h[["hv_qc"]]
+  if (!is.null(qc)) {
+    if (!is.logical(qc$valid) || !identical(unname(dim(qc$valid)), c(d, 1L)) ||
+        !is.logical(qc$spatial) || !identical(unname(dim(qc$spatial)), c(d[1:2], 1L)) ||
+        !is.logical(qc$band_valid) || !identical(unname(dim(qc$band_valid)), c(d[3], 1L))) {
+      cli::cli_abort("Incompatible spectral block support.")
+    }
+    block <- array(qc$valid, d)
+    for (i in seq_len(d[3])) block[,,i] <- block[,,i] & qc$band_valid[i, 1L]
+    valid <- if (is.null(valid)) block else valid & block
+    spatial <- matrix(qc$spatial %in% TRUE, d[1], d[2])
+    mask <- if (is.null(mask)) spatial else mask & spatial
+  }
+  if (!is.null(h$native_band_map$valid)) {
+    map <- h$native_band_map
+    idx <- match(h$sorted_to_native, map$native_index)
+    if (!is.logical(map$valid) || anyNA(idx) || length(idx) != d[3] ||
+        anyDuplicated(idx) || anyDuplicated(map$native_index)) {
+      cli::cli_abort("Incompatible companion band support.")
+    }
+    if (is.null(valid)) valid <- array(TRUE, d)
+    for (i in seq_len(d[3])) valid[,,i] <- valid[,,i] & map$valid[idx[i]]
+  }
+  if (identical(m[["source"]], "Cubert")) {
+    if (!identical(m[["quality_policy"]], "exploratory") &&
+        (!isTRUE(m[["frame_flags"]] == 0) || is.null(m[["native_quality"]]) ||
+         (!is.null(m[["stored_flags"]]) && !isTRUE(m[["stored_flags"]] == 0)))) {
+      cli::cli_abort("Cubert quality is unresolved. Review the original acquisition.")
+    }
+    for (field in c("native_quality", "stored_quality")) {
+      q <- m[[field]]
+      if (is.null(q)) next
+      if (!is.numeric(q) || !identical(unname(dim(q)), d[1:2])) {
+        cli::cli_abort("Incompatible Cubert quality plane.")
+      }
+      clear <- !is.na(q) & q == 0
+      mask <- if (is.null(mask)) clear else mask & clear
+    }
+  }
+  list(mask = mask, valid = valid)
+}
+
 # Accept an hsi_cube without requiring hyperspectR to be installed.
 .as_cube <- function(x, arg = rlang::caller_arg(x), call = rlang::caller_env()) {
   is_hsi <- inherits(x, "hsi_cube")
@@ -130,6 +179,8 @@ NULL
     cli::cli_abort("Every dimension of {.arg {arg}} must be positive.", call = call)
   }
 
+  m <- if (is_hsi && is.list(x[["metadata"]])) x[["metadata"]]
+  if (identical(m[["wavelengths_known"]], FALSE)) wavelengths <- NULL
   has_wavelengths <- !is.null(wavelengths)
   if (has_wavelengths) {
     if (!is.numeric(wavelengths) || !is.null(dim(wavelengths)) ||
@@ -158,13 +209,15 @@ NULL
     }
   }
 
+  support <- .cube_support(m, d, mask)
   list(
     data = data,
+    valid = support$valid,
     coordinates = coordinates,
     wavelengths = coordinates,
     coordinate_kind = coordinate_kind,
     has_wavelengths = has_wavelengths,
-    mask = mask
+    mask = support$mask
   )
 }
 
@@ -179,6 +232,7 @@ NULL
   dim(out) <- d[1:2]
   out[!is.finite(out)] <- NA_real_
   if (!is.null(cube$mask)) out[!cube$mask] <- NA_real_
+  if (!is.null(cube$valid)) out[!cube$valid[,,band] %in% TRUE] <- NA_real_
   out
 }
 
