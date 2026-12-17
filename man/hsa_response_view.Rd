@@ -12,7 +12,7 @@ hsa_response_view(
 )
 }
 \arguments{
-\item{map}{Unmodified result of \code{\link[hypervideoR:hv_response_map]{hypervideoR::hv_response_map()}}.}
+\item{map}{Unmodified result of \code{hypervideoR::hv_response_map()}.}
 
 \item{spec}{Output of \code{\link[=hsa_display_spec]{hsa_display_spec()}}. Use the measurement unit for
 mean or peak change, that unit followed by a space and \code{s} for signed

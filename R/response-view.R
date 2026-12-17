@@ -28,7 +28,7 @@
 #' The display performs no registration or calibration. A passing quality
 #' rule alone cannot establish tissue identity, calibration or uncertainty.
 #'
-#' @param map Unmodified result of [hypervideoR::hv_response_map()].
+#' @param map Unmodified result of `hypervideoR::hv_response_map()`.
 #' @param spec Output of [hsa_display_spec()]. Use the measurement unit for
 #'   mean or peak change, that unit followed by a space and `s` for signed
 #'   area, `s` for duration or peak time, and `fraction` for coverage.
