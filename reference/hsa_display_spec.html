@@ -138,7 +138,10 @@ to guard against stale playback responses.</p></dd>
 
 <dt id="arg-summary">summary<a class="anchor" aria-label="anchor" href="#arg-summary"></a></dt>
 <dd><p>Data frame in acquisition order with numeric time in seconds
-and value, logical valid and optional lower, upper and segment columns.</p></dd>
+and value, logical valid and optional lower, upper and segment columns.
+State, skipped slots and explicit clock breaks also split runs.
+Use one sequence and clock. Tracked series require the matching
+hypervideoR validator and retain the original motion gap limit.</p></dd>
 
 
 <dt id="arg-events">events<a class="anchor" aria-label="anchor" href="#arg-events"></a></dt>

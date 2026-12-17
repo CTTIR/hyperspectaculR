@@ -2,6 +2,10 @@
 
 ## hyperspectaculR 0.3.0
 
+- Add checked temporal response and coverage panels for hypervideoR.
+- Preserve clock boundaries, original slots and motion provenance in
+  event plots. Reject mixed clocks and inconsistent display units.
+
 ### CRAN preparation
 
 - Added an example to

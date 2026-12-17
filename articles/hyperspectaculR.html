@@ -493,14 +493,49 @@ the validity states. Clipping a display colour has no effect on
 measurement uncertainty.</p>
 </div>
 <div class="section level2">
+<h2 id="read-a-change-map-alongside-its-time-coverage">Read a change map alongside its time coverage<a class="anchor" aria-label="anchor" href="#read-a-change-map-alongside-its-time-coverage"></a>
+</h2>
+<p>The synthetic target moves through a pulse. At a fixed pixel, a large
+mean change can reflect either the pulse or the target entering the
+field. Use the first three observed samples as a baseline. Each eligible
+pair contributes a trapezoid weighted by its measured duration. The
+default requires every response interval. The first map shows mean
+change and uses magenta for unsupported locations. The second shows the
+fraction of response time actually covered, including zero support.</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">video_ready</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"hypervideoR"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">&amp;&amp;</span></span>
+<span>  <span class="st">"hv_response_map"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/ns-reflect.html" class="external-link">getNamespaceExports</a></span><span class="op">(</span><span class="st">"hypervideoR"</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">h</span> <span class="op">&lt;-</span> <span class="fu">hypervideoR</span><span class="fu">::</span><span class="fu"><a href="https://cttir.github.io/hypervideoR/reference/hv_open.html" class="external-link">hv_open</a></span><span class="op">(</span><span class="fu">hypervideoR</span><span class="fu">::</span><span class="fu"><a href="https://cttir.github.io/hypervideoR/reference/hv_example.html" class="external-link">hv_example</a></span><span class="op">(</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">b</span> <span class="op">&lt;-</span> <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="fu">hypervideoR</span><span class="fu">::</span><span class="fu"><a href="https://cttir.github.io/hypervideoR/reference/hv_open.html" class="external-link">hv_read_block</a></span><span class="op">(</span><span class="va">h</span>, bands <span class="op">=</span> <span class="fl">7</span><span class="op">)</span>,</span>
+<span>              finally <span class="op">=</span> <span class="fu">hypervideoR</span><span class="fu">::</span><span class="fu"><a href="https://cttir.github.io/hypervideoR/reference/hv_open.html" class="external-link">hv_close</a></span><span class="op">(</span><span class="va">h</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">m</span> <span class="op">&lt;-</span> <span class="fu">hypervideoR</span><span class="fu">::</span><span class="fu">hv_response_map</span><span class="op">(</span></span>
+<span>  <span class="va">b</span>, band <span class="op">=</span> <span class="fl">1</span>, baseline <span class="op">=</span> <span class="va">b</span><span class="op">$</span><span class="va">frames</span><span class="op">$</span><span class="va">time</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">]</span>, max_gap <span class="op">=</span> <span class="fl">.25</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">signal_spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hsa_display_spec.html">hsa_display_spec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="op">-</span><span class="fl">250</span>, <span class="fl">250</span><span class="op">)</span>, unit <span class="op">=</span> <span class="st">"native"</span>, wavelength <span class="op">=</span> <span class="fl">600</span><span class="op">)</span></span>
+<span><span class="va">support_spec</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hsa_display_spec.html">hsa_display_spec</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span><span class="op">)</span>, unit <span class="op">=</span> <span class="st">"fraction"</span><span class="op">)</span></span>
+<span><span class="va">signal</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hsa_response_view.html">hsa_response_view</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">signal_spec</span>, expected <span class="op">=</span> <span class="va">b</span><span class="op">$</span><span class="va">provenance</span><span class="op">$</span><span class="va">product</span><span class="op">)</span></span>
+<span><span class="va">signal</span></span>
+<span><span class="fu"><a href="../reference/hsa_response_view.html">hsa_response_view</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">support_spec</span>, metric <span class="op">=</span> <span class="st">"coverage"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/hsa_provenance.html">hsa_provenance</a></span><span class="op">(</span><span class="va">signal</span><span class="op">)</span><span class="op">[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"usable"</span>, <span class="st">"clipped"</span>, <span class="st">"ineligible"</span><span class="op">)</span><span class="op">]</span></span></code></pre></div>
+<p>Use a recent <strong>hypervideoR</strong> with
+<code>hv_response_map()</code> to run these chunks. For area use
+<code>unit = "native s"</code> on this example. For peak time use
+<code>unit = "s"</code>. An isolated maximum between unsupported
+intervals contributes to neither area nor peak. Do not equate any fixed
+coordinate with a tracked tissue location. When following a region, use
+<code><a href="../reference/hsa_display_spec.html">hsa_event_view()</a></code> on the intact proposed trajectory and
+inspect the motion independently.</p>
+</div>
+<div class="section level2">
 <h2 id="exact-density-populations">Exact density populations<a class="anchor" aria-label="anchor" href="#exact-density-populations"></a>
 </h2>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">density</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hsa_spectral_density.html">hsa_spectral_density</a></span><span class="op">(</span><span class="va">cube</span>, nbins <span class="op">=</span> <span class="fl">32</span>, limits <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">.1</span>, <span class="fl">.6</span><span class="op">)</span>,</span>
 <span>                                normalise <span class="op">=</span> <span class="st">"band"</span>, show_limits <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="va">density</span></span></code></pre></div>
 <p><img src="hyperspectaculR_files/figure-html/density-1.png" class="r-plt" alt="Per-band retained shares for synthetic values from 0.1 to 0.6, with binned means, pixel envelopes and global raw-value percentile references." width="720"></p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">accounting</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/hsa_provenance.html">hsa_provenance</a></span><span class="op">(</span><span class="va">density</span><span class="op">)</span><span class="op">$</span><span class="va">missingness</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/with.html" class="external-link">with</a></span><span class="op">(</span><span class="va">accounting</span>, <span class="fu"><a href="https://rdrr.io/r/base/all.html" class="external-link">all</a></span><span class="op">(</span><span class="va">finite</span> <span class="op">==</span> <span class="va">below</span> <span class="op">+</span> <span class="va">kept</span> <span class="op">+</span> <span class="va">above</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span>
@@ -530,7 +565,7 @@ in input value per nm. A rise from 0 to 1 across 400 nm has mean steps
 0.5 and 0.2 at three and six samples, while both physical slopes equal
 0.0025 per nm. Physical units define the quantity; they do not correct
 missing peaks, noise or unequal sampling.</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">example</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/structure.html" class="external-link">structure</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>data <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">2</span>, <span class="fl">2</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">3</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                          wavelengths <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">500</span>, <span class="fl">501</span>, <span class="fl">505</span><span class="op">)</span><span class="op">)</span>, class <span class="op">=</span> <span class="st">"hsi_cube"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/hsa_spectral_flux.html">hsa_spectral_flux</a></span><span class="op">(</span><span class="va">example</span>, normalization <span class="op">=</span> <span class="st">"wavelength_span"</span><span class="op">)</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">raw_value</span></span>
@@ -549,10 +584,10 @@ flat signal with independent noise SD <code>sigma</code>,
 may increase this quantity. No smoothing or noise correction is applied.
 Both physical slopes bridge unobserved intervals with straight lines;
 interpolating extra points does not reconstruct absent information.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/hsa_spectral_quartiles.html">hsa_spectral_quartiles</a></span><span class="op">(</span><span class="va">cube</span><span class="op">)</span></span></code></pre></div>
 <p><img src="hyperspectaculR_files/figure-html/quartiles-1.png" class="r-plt" alt="Synthetic within-pixel 25th percentile, median and 75th percentile panels with one shared display scale; complete spectra are required." width="900"></p>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">quartile_example</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/array.html" class="external-link">array</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0</span>, <span class="fl">1</span>, <span class="fl">4</span>, <span class="fl">9</span><span class="op">)</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">4</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/hsa_spectral_quartiles.html">hsa_spectral_quartiles</a></span><span class="op">(</span><span class="va">quartile_example</span><span class="op">)</span><span class="op">$</span><span class="va">data</span><span class="op">$</span><span class="va">raw_value</span></span>
 <span><span class="co">#&gt; [1] 0.75 2.50 5.25</span></span></code></pre></div>

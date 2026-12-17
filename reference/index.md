@@ -33,6 +33,8 @@ quartiles; descriptive quantities with stated sampling assumptions.
   [`hsa_render_frame()`](https://cttir.github.io/hyperspectaculR/reference/hsa_display_spec.md)
   [`hsa_event_view()`](https://cttir.github.io/hyperspectaculR/reference/hsa_display_spec.md)
   : Fixed-scale rendering of checked spectral blocks
+- [`hsa_response_view()`](https://cttir.github.io/hyperspectaculR/reference/hsa_response_view.md)
+  : Display a fixed-grid temporal response
 
 ## Appearance
 

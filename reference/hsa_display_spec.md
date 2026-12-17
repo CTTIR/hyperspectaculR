@@ -77,6 +77,9 @@ hsa_event_view(summary, spec, events = numeric(), max_gap = Inf)
 
   Data frame in acquisition order with numeric time in seconds and
   value, logical valid and optional lower, upper and segment columns.
+  State, skipped slots and explicit clock breaks also split runs. Use
+  one sequence and clock. Tracked series require the matching
+  hypervideoR validator and retain the original motion gap limit.
 
 - events:
 

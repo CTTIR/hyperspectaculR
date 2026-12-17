@@ -210,6 +210,36 @@ uses a disclosed coordinate width of one. Raw counts, breaks, references
 and accounting are available through
 [`hsa_provenance()`](https://cttir.github.io/hyperspectaculR/reference/hsa_provenance.md).
 
+## Recorded change and coverage
+
+With a current [hypervideoR](https://github.com/CTTIR/hypervideoR), show
+the mean change after an initial baseline on a fixed grid. Use the same
+display limits for each comparable recording. The example uses a
+synthetic moving target with a pulse in its 600 nm band.
+
+``` r
+
+h <- hypervideoR::hv_open(hypervideoR::hv_example())
+b <- tryCatch(hypervideoR::hv_read_block(h, bands = 7),
+              finally = hypervideoR::hv_close(h))
+m <- hypervideoR::hv_response_map(b, 1, b$frames$time[c(1, 3)], .25)
+spec <- hsa_display_spec(c(-250, 250), unit = "native", wavelength = 600)
+signal <- hsa_response_view(m, spec, expected = b$provenance$product)
+signal
+hsa_response_view(m, hsa_display_spec(c(0, 1), unit = "fraction"), "coverage")
+```
+
+![Mean change at fixed coordinates with insufficient support in
+magenta.](reference/figures/response-view.png)
+
+Mean change at fixed coordinates with insufficient support in magenta.
+
+Check the coverage panel for unsupported locations. Movement alone can
+produce spatial changes.
+[`hsa_event_view()`](https://cttir.github.io/hyperspectaculR/reference/hsa_display_spec.md)
+labels proposed tracks and breaks lines at skipped slots, missing
+observations and clock boundaries.
+
 ## Experimental descriptive summaries
 
 ![Nonnegative RMS spectral slope of the synthetic cube with units and
