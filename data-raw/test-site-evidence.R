@@ -35,10 +35,13 @@
     for (path in c("README.md", "ROADMAP.md")) {
       writeLines(c("# Fixture", "[Record](planning/evidence/record.md)"), file.path(fixture, path))
     }
+    cat("![Response](man/figures/response-view.png)\n",
+        file = file.path(fixture, "README.md"), append = TRUE)
     writeLines("# Record", file.path(fixture, "planning/evidence/record.md"))
     writeLines("name: fixture", file.path(fixture, ".github/workflows/minimum-compatibility.yaml"))
     # These copied fixture assets are not rendered or referenced by the HTML.
-    for (name in c("logo.svg", paste0("gallery-", c(
+    for (name in c("logo.svg", "response-view.png", "logo-with-name.png",
+                    "logo-with-name-dark.png", paste0("gallery-", c(
       "mandala", "flux", "fusion", "density", "gradient", "quartiles"
     ), ".png"))) writeLines("fixture", file.path(fixture, "man/figures", name))
     destination <- switch(mode, development = "docs/dev", release = "docs", explicit = "custom-site")
