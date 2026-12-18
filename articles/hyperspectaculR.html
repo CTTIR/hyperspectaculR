@@ -103,9 +103,9 @@
 </div>
 <!-- cttir-vignette-logo: end -->
 <p><strong>CTTIR · Hyperspectral imaging</strong> · <a href="https://github.com/CTTIR/hyperspectaculR" class="external-link">hyperspectaculR</a> · <a href="https://github.com/CTTIR/hyperloom" class="external-link">Suite</a></p>
-<p>Build a synthetic composition and inspect the band selection behind
-it. Then compare fixed display limits across time while keeping gaps
-visible.</p>
+<p>Construct a synthetic composition and examine the bands selected for
+its calculation. Then compare fixed display limits across time while
+keeping gaps visible.</p>
 <p>hyperspectaculR creates compositions and descriptive summaries from
 an <code>hsi_cube</code> or real numeric
 <code>(rows, cols, bands)</code> array. Reading recordings and
@@ -374,8 +374,8 @@ provenance record.</p>
 </h2>
 <p>A change between spectral bands is different from a change between
 acquisitions. For a time trace, supply elapsed seconds and an explicit
-validity flag for each observation. The synthetic example has one
-invalid sample and a long interval before the last pair of
+validity flag for each observation. The synthetic example includes one
+invalid sample and a prolonged interval before the last pair of
 measurements.</p>
 <div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">trace</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span>
@@ -545,14 +545,14 @@ inspect the motion independently.</p>
 Outside values are dropped, not clipped. Band shares divide by retained
 counts. Empty bands have missing shares and gaps in the overlays. White
 binned means and 5–95% pixel envelopes describe retained populations,
-not confidence intervals. Gold lines use global raw finite eligible
-observations, including those outside histogram limits; they are
-separate from image enhancement limits. Automatic limits use type-7
-0.1–99.9% quantiles, with a disclosed finite-range or constant padding
-fallback. Irregular wavelengths have midpoint rectangle boundaries;
-single-band density discloses a width-one fallback. Raw <code>H</code>,
-breaks, references and accounting remain inspectable in the enhancement
-record.</p>
+not confidence intervals. The gold lines are based on the global set of
+eligible finite raw observations, including those outside the histogram
+limits. They are distinct from the limits used for image enhancement.
+Automatic limits use type-7 0.1–99.9% quantiles, with a disclosed
+finite-range or constant padding fallback. Irregular wavelengths have
+midpoint rectangle boundaries; single-band density discloses a width-one
+fallback. Raw <code>H</code>, breaks, references and accounting remain
+inspectable in the enhancement record.</p>
 </div>
 <div class="section level2">
 <h2 id="sampling-and-experimental-summaries">Sampling and experimental summaries<a class="anchor" aria-label="anchor" href="#sampling-and-experimental-summaries"></a>

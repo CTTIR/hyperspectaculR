@@ -7,9 +7,9 @@ logo](figures/logo-dark.svg)
 [hyperspectaculR](https://github.com/CTTIR/hyperspectaculR) ·
 [Suite](https://github.com/CTTIR/hyperloom)
 
-Build a synthetic composition and inspect the band selection behind it.
-Then compare fixed display limits across time while keeping gaps
-visible.
+Construct a synthetic composition and examine the bands selected for its
+calculation. Then compare fixed display limits across time while keeping
+gaps visible.
 
 hyperspectaculR creates compositions and descriptive summaries from an
 `hsi_cube` or real numeric `(rows, cols, bands)` array. Reading
@@ -321,8 +321,9 @@ provenance record.
 
 A change between spectral bands is different from a change between
 acquisitions. For a time trace, supply elapsed seconds and an explicit
-validity flag for each observation. The synthetic example has one
-invalid sample and a long interval before the last pair of measurements.
+validity flag for each observation. The synthetic example includes one
+invalid sample and a prolonged interval before the last pair of
+measurements.
 
 ``` r
 
@@ -528,13 +529,14 @@ Limits include both endpoints, with right-closed interior bins. Outside
 values are dropped, not clipped. Band shares divide by retained counts.
 Empty bands have missing shares and gaps in the overlays. White binned
 means and 5–95% pixel envelopes describe retained populations, not
-confidence intervals. Gold lines use global raw finite eligible
-observations, including those outside histogram limits; they are
-separate from image enhancement limits. Automatic limits use type-7
-0.1–99.9% quantiles, with a disclosed finite-range or constant padding
-fallback. Irregular wavelengths have midpoint rectangle boundaries;
-single-band density discloses a width-one fallback. Raw `H`, breaks,
-references and accounting remain inspectable in the enhancement record.
+confidence intervals. The gold lines are based on the global set of
+eligible finite raw observations, including those outside the histogram
+limits. They are distinct from the limits used for image enhancement.
+Automatic limits use type-7 0.1–99.9% quantiles, with a disclosed
+finite-range or constant padding fallback. Irregular wavelengths have
+midpoint rectangle boundaries; single-band density discloses a width-one
+fallback. Raw `H`, breaks, references and accounting remain inspectable
+in the enhancement record.
 
 ## Sampling and experimental summaries
 
