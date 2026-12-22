@@ -3,6 +3,9 @@
 ![hyperspectaculR logo](figures/logo.svg)![hyperspectaculR
 logo](figures/logo-dark.svg)
 
+The Zenodo DOI `10.5281/zenodo.21889974` is reserved for
+`hyperspectaculR` and will resolve after publication.
+
 **CTTIR · Hyperspectral imaging** ·
 [hyperspectaculR](https://github.com/CTTIR/hyperspectaculR) ·
 [Suite](https://github.com/CTTIR/hyperloom)
